@@ -88,4 +88,42 @@ for(const language of ["en","zh-Hans","zh-Hant"]){
   assert.ok(!panel.shadowRoot.querySelector("#scan").hasAttribute("disabled"));
   panel.remove();
 }
-console.log("progressive discovery DOM and subscription checks passed");
+// Temperature is a persisted HA display setting; live updates keep the same DOM.
+for(const language of ["en","zh-Hans","zh-Hant"]){
+  const panel=new Panel();document.body.append(panel);
+  let saved="°C",fail=false;const requests=[];
+  panel._hass={language,callWS:async message=>{
+    requests.push(message);
+    assert.equal(message.type,"lafaer/preferences/temperature");
+    if(message.unit){if(fail)throw new Error("storage unavailable");saved=message.unit;}
+    return {unit:saved};
+  }};
+  panel._view="detail";panel._selected=sensor("temperature");
+  panel._snapshot={connected:true,status:{temperature_c:25},config:{}};
+  await panel._loadTemperatureUnit();panel.render();
+  const button=panel.shadowRoot.querySelector("#temperature-unit");
+  assert.equal(button.tagName,"BUTTON");
+  assert.equal(button.querySelector("strong").textContent,"25.0 °C");
+  assert.equal(button.title,panel.t.toFahrenheit);
+  panel.shadowRoot.querySelector("main").scrollTop=150;
+  await button.onclick();
+  assert.equal(saved,"°F");assert.equal(button.querySelector("strong").textContent,"77.0 °F");
+  assert.equal(button.title,panel.t.toCelsius);
+  panel._snapshot.status.temperature_c=0;panel._updateHomeStatus();
+  assert.equal(button.querySelector("strong").textContent,"32.0 °F");
+  assert.equal(panel.shadowRoot.querySelector("#temperature-unit"),button);
+  assert.equal(panel.shadowRoot.querySelector("main").scrollTop,150);
+  assert.equal(panel._formatTemperature(-40),"-40.0 °F");
+  assert.equal(panel._formatTemperature(null),"—");
+  panel._snapshot.config.climate_error=1;assert.equal(panel._formatTemperature(0),"—");
+  panel._snapshot.config.climate_error=0;
+  const reloaded=new Panel();reloaded._hass=panel._hass;
+  await reloaded._loadTemperatureUnit();assert.equal(reloaded._formatTemperature(25),"77.0 °F");
+  await button.onclick();assert.equal(saved,"°C");
+  fail=true;await button.onclick();assert.equal(saved,"°C");
+  assert.equal(panel._temperatureUnit,"°C");assert.equal(panel._error,panel.t.temperatureSaveFailed);
+  assert.equal(panel.shadowRoot.querySelector("#temperature-unit").disabled,false);
+  panel._selected.model="LWR01";panel.render();assert.equal(panel.shadowRoot.querySelector("#temperature-unit"),null);
+  panel.remove();
+}
+console.log("progressive discovery and temperature DOM checks passed");

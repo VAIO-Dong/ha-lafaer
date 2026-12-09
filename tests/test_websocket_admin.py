@@ -39,6 +39,46 @@ def test_privileged_commands_use_supported_admin_decorator() -> None:
         ), command
 
 
+async def test_temperature_preference_only_uses_local_storage():
+    tree = ast.parse(SOURCE_PATH.read_text(encoding="utf-8"))
+    function = next(node for node in tree.body
+                    if isinstance(node, ast.AsyncFunctionDef)
+                    and node.name == "websocket_temperature_preference")
+    function.decorator_list = []
+    module = ast.Module(body=[
+        ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0),
+        function,
+    ], type_ignores=[])
+    store = SimpleNamespace(temperature_unit="°C")
+    results, errors = [], []
+
+    async def save(unit):
+        store.temperature_unit = unit
+
+    store.async_set_temperature_unit = save
+    namespace = {
+        "_controller": lambda hass: SimpleNamespace(store=store),
+        "exception_summary": str,
+    }
+    exec(compile(ast.fix_missing_locations(module), str(SOURCE_PATH), "exec"), namespace)  # noqa: S102
+    command = namespace["websocket_temperature_preference"]
+    connection = SimpleNamespace(
+        send_result=lambda identifier, result: results.append(result),
+        send_error=lambda *args: errors.append(args),
+    )
+    await command(None, connection, {"id": 1})
+    await command(None, connection, {"id": 2, "unit": "°F"})
+    assert results == [{"unit": "°C"}, {"unit": "°F"}]
+
+    async def fail(unit):
+        raise OSError("storage unavailable")
+
+    store.async_set_temperature_unit = fail
+    await command(None, connection, {"id": 3, "unit": "°C"})
+    assert errors == [(3, "save_failed", "storage unavailable")]
+    assert len(results) == 2
+
+
 async def test_discovery_subscription_acknowledges_before_events_and_registers_cleanup():
     tree = ast.parse(SOURCE_PATH.read_text(encoding="utf-8"))
     function = next(node for node in tree.body

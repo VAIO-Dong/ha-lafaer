@@ -44,6 +44,29 @@ def _stored_public(controller: LafaerController, device: StoredDevice) -> dict[s
     return public
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "lafaer/preferences/temperature",
+        vol.Optional("unit"): vol.In(("°C", "°F")),
+    }
+)
+@websocket_api.async_response
+async def websocket_temperature_preference(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Read or save the integration's local display unit for authenticated users."""
+    store = _controller(hass).store
+    if "unit" in msg:
+        try:
+            await store.async_set_temperature_unit(msg["unit"])
+        except Exception as err:
+            connection.send_error(msg["id"], "save_failed", exception_summary(err))
+            return
+    connection.send_result(msg["id"], {"unit": store.temperature_unit})
+
+
 @websocket_api.websocket_command({vol.Required("type"): "lafaer/devices/list"})
 @websocket_api.async_response
 async def websocket_list_devices(
@@ -412,6 +435,7 @@ async def websocket_debug_clear(
 
 
 COMMANDS = (
+    websocket_temperature_preference,
     websocket_subscribe_discovery,
     websocket_remove_discovery,
     websocket_clear_discovery_history,

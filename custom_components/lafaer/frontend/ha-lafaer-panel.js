@@ -34,7 +34,7 @@ const WORDS = {
     takeoverWarning: "The sensor stores one management key.\nHome Assistant will replace the App key, and the App will no longer manage this sensor.",
     pairHint: "Hold the sensor button for 3 seconds until its light flashes slowly, then confirm.", cancel: "Cancel", confirm: "Confirm",
     occupancy: "Occupancy", detected: "Detected", clear: "Cleared", illuminance: "Illuminance", battery: "Battery",
-    temperature: "Temperature", humidity: "Humidity", workMode: "Detection Mode", controls: "Controls",
+    temperature: "Temperature", toFahrenheit: "Switch to Fahrenheit", toCelsius: "Switch to Celsius", temperatureSaveFailed: "Couldn't save the temperature unit. Please try again.", humidity: "Humidity", workMode: "Detection Mode", controls: "Controls",
     led: "LED", identify: "Identify Device", learning: "Radar Self-Learning", settings: "Settings",
     presenceTimeout: "Presence Timeout", darkness: "Report Presence Only Below the Illuminance Threshold", darknessThreshold: "Darkness threshold",
     save: "Save", radar: "Radar configuration", range: "Radar range settings", trigger: "Trigger Existence State Sensitivity", hold: "People Maintain State Sensitivity ",
@@ -100,7 +100,7 @@ const WORDS = {
     takeoverTitle: "接管此设备？", takeoverWarning: "传感器只能保存一套管理密钥。\nHome Assistant 将覆盖 App 密钥，此后 App 无法继续管理该传感器。",
     pairHint: "请长按传感器按钮 3 秒，直到指示灯缓慢闪烁，然后确认。", cancel: "取消", confirm: "确认",
     occupancy: "状态", detected: "有人", clear: "无人", illuminance: "照度", battery: "电量",
-    temperature: "温度", humidity: "湿度", workMode: "工作模式", controls: "快捷控制", led: "指示灯",
+    temperature: "温度", toFahrenheit: "切换为华氏度", toCelsius: "切换为摄氏度", temperatureSaveFailed: "温度单位保存失败，请重试。", humidity: "湿度", workMode: "工作模式", controls: "快捷控制", led: "指示灯",
     identify: "识别设备", learning: "雷达自学习", settings: "设置", presenceTimeout: "无人退出时间",
     darkness: "仅在低照度时上报有人", darknessThreshold: "暗光阈值", save: "保存", radar: "雷达配置", range: "雷达感应范围设置",
     trigger: "触发有人存在状态灵敏度", hold: "保持有人存在状态灵敏度", detectionThreshold: "触发有人检测能量值及阈值", keepThreshold: "有人状态维持能量值与阈值",
@@ -165,7 +165,7 @@ const WORDS = {
     takeoverTitle: "接管此裝置？", takeoverWarning: "感測器只能保存一組管理金鑰。\nHome Assistant 將覆寫 App 金鑰，此後 App 無法繼續管理此感測器。",
     pairHint: "請長按感測器按鈕 3 秒，直到指示燈緩慢閃爍，然後確認。", cancel: "取消", confirm: "確認",
     occupancy: "人體存在狀態", detected: "有人", clear: "無人", illuminance: "照度", battery: "電量",
-    temperature: "溫度", humidity: "濕度", workMode: "偵測模式", controls: "快速控制", led: "指示燈",
+    temperature: "溫度", toFahrenheit: "切換為華氏度", toCelsius: "切換為攝氏度", temperatureSaveFailed: "溫度單位儲存失敗，請重試。", humidity: "濕度", workMode: "偵測模式", controls: "快速控制", led: "指示燈",
     identify: "識別裝置", learning: "雷達自我學習", settings: "設定", presenceTimeout: "無人確認時間",
     darkness: "僅在低照度時回報有人", darknessThreshold: "暗光閾值", save: "儲存", radar: "雷達設定", range: "雷達感測範圍設定",
     trigger: "有人觸發靈敏度", hold: "有人狀態維持靈敏度", detectionThreshold: "有人觸發能量值與閾值", keepThreshold: "有人狀態維持能量值與閾值",
@@ -314,6 +314,10 @@ main.busy button,main.busy ha-icon-button{pointer-events:none;opacity:.65}
 .device>div>small{margin:2px 0 0;font-size:12px;line-height:18px;overflow-wrap:anywhere}
 .status-item{box-sizing:border-box;min-height:48px;align-items:center}
 .status-item small,.status-item strong{line-height:20px}
+.status-item.temperature-toggle{width:100%;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer;border-radius:4px}
+.temperature-toggle:hover{background:var(--secondary-background-color)}
+.temperature-toggle:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+.temperature-toggle:disabled{cursor:wait}
 .navigation-row,.function-menu button{line-height:20px}
 .navigation-row>span,.function-menu .menu-label{min-width:0;line-height:20px;overflow-wrap:anywhere}
 ha-icon{display:inline-flex;align-items:center;justify-content:center;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);line-height:0;vertical-align:middle;flex-shrink:0}
@@ -476,7 +480,7 @@ class HaLafaerPanel extends HTMLElement {
   _adoptionKey(device){return `${device?.model||""}:${device?.device_id||""}`;}
   _errorText(error){const values=[error?.message,error?.body?.message,error?.error?.message,typeof error==="string"?error:null,error?.code];const detail=values.find(value=>typeof value==="string"&&value.trim()&&value.trim().toLowerCase()!=="unknown error");const message=detail?.trim();return this.t[message]||message||this.t.unknownError;}
   async _adopt(device) { if(!device?.device_id?.trim()||!device?.host?.trim()||!device?.thread_mac?.trim()){this._error=this.t.requiredFields;this.render();return;}if(this._adoptingKey)return;if(!await this._dialog({title:this.t.takeoverTitle,text:`${this.t.takeoverWarning}\n\n${this.t.pairHint}`,accept:this.t.confirm}))return;const key=this._adoptionKey(device);this._adoptingKey=key;this._adoptionStates.set(key,{status:"working",message:this.t.takeoverConnecting});this._busy=true;this._error=this._notice=null;this.render();const request={type:"lafaer/device/adopt",device_id:device.device_id.trim(),model:device.model,host:device.host.trim(),thread_mac:device.thread_mac.trim(),version:device.version||"",name:device.name||`${device.model} ${device.device_id}`};if(typeof device.blue_id==="string")request.blue_id=device.blue_id;try{await this._hass.callWS(request);this._adoptionStates.set(key,{status:"success",message:this.t.takeoverSucceeded});await this._load();}catch(e){this._adoptionStates.set(key,{status:"error",message:`${this.t.takeoverFailed}: ${this._errorText(e)}`});}finally{this._adoptingKey=null;this._busy=false;this.render();} }
-  async _open(device) { this._stopDiscovery();this._selected=device; this._settingsPage=false; this._view="detail"; this._snapshot=null; this._error=this._notice=null; this._menuOpen=false; this._energyOpen=false; this._rangeOpen=false; this._rangeDraft=this._detectionDraft=this._keepDraft=this._triggerDraft=this._holdDraft=this._timeoutDraft=this._luxDraft=this._darknessDraft=this._batteryPerformanceDraft=this._usbPerformanceDraft=this._workModeDraft=this._pirDraft=this._radarDraft=this._batteryTypeDraft=null; this.render(); await this._subscribe(); }
+  async _open(device) { this._stopDiscovery();this._selected=device; this._settingsPage=false; this._view="detail"; this._snapshot=null; this._error=this._notice=null; this._menuOpen=false; this._energyOpen=false; this._rangeOpen=false; this._rangeDraft=this._detectionDraft=this._keepDraft=this._triggerDraft=this._holdDraft=this._timeoutDraft=this._luxDraft=this._darknessDraft=this._batteryPerformanceDraft=this._usbPerformanceDraft=this._workModeDraft=this._pirDraft=this._radarDraft=this._batteryTypeDraft=null; this.render(); await Promise.all([this._loadTemperatureUnit(),this._subscribe()]); }
   async _subscribe(){
     if(this._detached||!this._selected||document.hidden||this._unsub||this._subscribing)return;
     const generation=this._sessionGeneration,deviceId=this._selected.device_id;
@@ -592,7 +596,22 @@ class HaLafaerPanel extends HTMLElement {
   async _deviceAction(action){if(this._busy)return;if(action!=="radar_reset"&&!await this._confirmDanger(action))return;this._menuOpen=false;if(!await this._action(action))return;if(["factory_reset","delete_management"].includes(action)){await this._back();return;}if(action==="radar_reset"){this._rangeDraft=this._radarDraft=this._detectionDraft=this._keepDraft=null;this.render();}}
   async _confirmDanger(action="forget"){const t=this.t,title=action==="factory_reset"?t.factoryReset:action==="delete_management"?t.release:t.forget,text=action==="factory_reset"?t.factoryResetConfirm:action==="delete_management"?t.releaseConfirm:t.forgetConfirm;return Boolean(await this._dialog({title,text:`${this._selected.name}\n\n${text}`,accept:t.confirmAction}));}
   async _rename(device=this._selected){if(!device||this._busy)return;const values=await this._dialog({title:this.t.rename,fields:[{id:"name",label:this.t.deviceName,value:device.name,maxLength:64}],accept:this.t.save});if(!values)return;const name=values.name.trim();if(!name){this._error=this.t.requiredFields;this.render();return;}this._busy=true;this._error=this._notice=null;this.render();try{const updated=await this._hass.callWS({type:"lafaer/device/rename",device_id:device.device_id,name});if(this._selected?.device_id===updated.device_id)this._selected=updated;this._devices=this._devices.map(device=>device.device_id===updated.device_id?updated:device);this._notice=this.t.renamed;}catch(e){this._error=e.message;}finally{this._busy=false;this.render();}}
-  _statusItem(title,value,icon,active=false){return `<div class="status-item ${active?"active":""}"><ha-icon icon="${icon}"></ha-icon><div><small>${title}</small><strong>${esc(value)}</strong></div></div>`;}
+  _statusItem(title,value,icon,active=false){const temperature=icon==="mdi:thermometer",tag=temperature?"button":"div";return `<${tag} class="status-item ${active?"active":""} ${temperature?"temperature-toggle":""}" ${temperature?`id="temperature-unit" type="button" title="${esc(this._temperatureHint())}" ${this._temperatureSaving?"disabled":""}`:""}><ha-icon icon="${icon}"></ha-icon><div><small>${title}</small><strong>${esc(value)}</strong></div></${tag}>`;}
+  _temperatureHint(){return this._temperatureUnit==="°F"?this.t.toCelsius:this.t.toFahrenheit;}
+  _formatTemperature(celsius){if(celsius==null||!Number.isFinite(celsius)||this._snapshot?.config?.climate_error===1)return "—";return this._temperatureUnit==="°F"?`${(celsius*1.8+32).toFixed(1)} °F`:`${celsius.toFixed(1)} °C`;}
+  async _loadTemperatureUnit(){try{const result=await this._hass.callWS({type:"lafaer/preferences/temperature"});this._temperatureUnit=result.unit;this._updateHomeStatus();}catch{/* A click retries reading the persisted preference before changing it. */}}
+  async _toggleTemperatureUnit(){
+    if(this._temperatureSaving)return;
+    this._temperatureSaving=true;
+    const button=this.shadowRoot.querySelector("#temperature-unit");if(button)button.disabled=true;
+    try{
+      const current=await this._hass.callWS({type:"lafaer/preferences/temperature"});
+      const result=await this._hass.callWS({type:"lafaer/preferences/temperature",unit:current.unit==="°F"?"°C":"°F"});
+      this._temperatureUnit=result.unit;
+      this._updateHomeStatus();
+    }catch{this._error=this.t.temperatureSaveFailed;this.render();}
+    finally{this._temperatureSaving=false;const current=this.shadowRoot.querySelector("#temperature-unit");if(current)current.disabled=false;}
+  }
   async _forgetDevice(device){
     if(!device||this._busy)return;
     if(!await this._dialog({title:this.t.forget,text:`${device.name||device.device_id}\n\n${this.t.forgetConfirm}`,accept:this.t.confirmAction}))return;
@@ -641,11 +660,11 @@ class HaLafaerPanel extends HTMLElement {
     const power=s.power_type===0?t.batterySource:[1,2].includes(s.power_type)?t.externalPower:"—";
     const occupied=typeof s.occupied==="boolean"?s.occupied:null;
     const rows=[[t.occupancy,occupied===null?"—":occupied?t.detected:t.clear,"mdi:account-check",occupied===true],[t.illuminance,s.illuminance==null?"—":`${s.illuminance} lx`,"mdi:brightness-5"]];
-    if(this._selected.model==="LWR02")rows.push([t.temperature,s.temperature_c==null||this._snapshot?.config?.climate_error===1?"—":`${s.temperature_c} °C`,"mdi:thermometer"],[t.humidity,s.humidity==null||this._snapshot?.config?.climate_error===1?"—":`${s.humidity}%`,"mdi:water-percent"],[t.battery,s.battery_level==null?"—":`${s.battery_level}%`,"mdi:battery"]);
+    if(this._selected.model==="LWR02")rows.push([t.temperature,this._formatTemperature(s.temperature_c),"mdi:thermometer"],[t.humidity,s.humidity==null||this._snapshot?.config?.climate_error===1?"—":`${s.humidity}%`,"mdi:water-percent"],[t.battery,s.battery_level==null?"—":`${s.battery_level}%`,"mdi:battery"]);
     else {rows.push([t.powerSource,power,"mdi:power-plug"]);if([0,1].includes(s.power_type)&&s.battery_level!=null)rows.push([t.battery,`${s.battery_level}%`,"mdi:battery"]);}
     return rows;
   }
-  _updateHomeStatus(){const nodes=[...this.shadowRoot.querySelectorAll(".overview .status-item")],rows=this._homeStatusRows();if(nodes.length!==rows.length)return false;rows.forEach(([title,value,icon,active],index)=>{const node=nodes[index];node.querySelector("small").textContent=title;node.querySelector("strong").textContent=value;node.classList.toggle("active",Boolean(active));});return true;}
+  _updateHomeStatus(){if(!this._snapshot)return false;const nodes=[...this.shadowRoot.querySelectorAll(".overview .status-item")],rows=this._homeStatusRows();if(nodes.length!==rows.length)return false;rows.forEach(([title,value,icon,active],index)=>{const node=nodes[index];node.querySelector("small").textContent=title;node.querySelector("strong").textContent=value;node.classList.toggle("active",Boolean(active));if(icon==="mdi:thermometer")node.title=this._temperatureHint();});return true;}
   _card(content,className=""){return `<ha-card class="panel-card ${className}">${content}</ha-card>`;}
   _renderSettingsPage(){const t=this.t;return `${DETAIL_STYLES}${this._detailHeader()}<div class="page-content settings-layout">${this._card(this._renderAdvanced(),"control-card")}${this._card(this._renderModeSensing(),"sensing-card")}</div>`;}
   _renderInfo(){const t=this.t,i=this._snapshot?.information||{};const rows=(values)=>values.map(([k,v])=>`<div class="info-row"><span>${esc(k)}</span><code>${esc(v||"—")}</code></div>`).join("");return `<ha-card class="panel-card"><section class="detail-section"><h2>${t.deviceInfo}</h2><div class="info-grid">${rows([[t.model,i.model||this._selected.model],[t.deviceId,this._selected.device_id],[t.serialNumber,i.serial_number],["MAC",i.mac],[t.firmware,i.firmware_version||this._selected.version],[t.radarFirmware,i.radar_version]])}</div></section></ha-card><ha-card class="panel-card"><section class="detail-section"><h2>${t.networkInfo}</h2><div class="info-grid">${rows([[t.threadNetwork,i.thread_network_name],[t.signal,i.rssi],[t.ipv6,this._selected.host],[t.threadMac,i.thread_mac]])}</div></section></ha-card>`;}
@@ -677,6 +696,7 @@ class HaLafaerPanel extends HTMLElement {
     this._bindSidebar();
     const dismiss=this.shadowRoot.querySelector("#dismiss-notice");if(dismiss)dismiss.onclick=()=>{this._error=this._notice=null;this.render();};
     const q=s=>this.shadowRoot.querySelector(s);
+    if(q("#temperature-unit"))q("#temperature-unit").onclick=()=>this._toggleTemperatureUnit();
     for(const [id,label] of [["led",this.t.led],["darkness",this.t.darkness],["battery-performance",`${this.t.batteryPower} · ${this.t.performance}`],["usb-performance",`${this.t.usbPower} · ${this.t.performance}`]])q(`#${id}`)?.setAttribute("aria-label",label);
     this.shadowRoot.onkeydown=e=>{if(e.key==="Escape"&&this._menuOpen){this._menuOpen=false;this.render();(q("#detail-more")||q("#more"))?.focus();}};
     if(q("#more"))q("#more").onclick=()=>{this._menuOpen=!this._menuOpen;this.render();};

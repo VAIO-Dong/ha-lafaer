@@ -22,11 +22,13 @@ class DeviceStore:
         self._devices: dict[str, StoredDevice] = {}
         self._discovered: dict[str, DiscoveredDevice] = {}
         self._lock = asyncio.Lock()
+        self.temperature_unit = "°C"
         self.discovery_revision = 0
         self._discovery_removed: dict[str, int] = {}
 
     async def async_load(self) -> None:
         raw = await self._store.async_load() or {}
+        self.temperature_unit = "°F" if raw.get("temperature_unit") == "°F" else "°C"
         self._devices = {
             device_id: StoredDevice.from_storage_dict(value)
             for device_id, value in raw.get("devices", {}).items()
@@ -133,6 +135,19 @@ class DeviceStore:
                 self._discovery_removed[key] = self.discovery_revision
             await self._async_save()
 
+    async def async_set_temperature_unit(self, unit: str) -> None:
+        """Persist a display preference without communicating with a sensor."""
+        if unit not in ("°C", "°F"):
+            raise ValueError("Unsupported temperature unit")
+        async with self._lock:
+            previous = self.temperature_unit
+            self.temperature_unit = unit
+            try:
+                await self._async_save()
+            except Exception:
+                self.temperature_unit = previous
+                raise
+
     async def _async_save(self) -> None:
         discovered = {}
         for cache_key, device in self._discovered.items():
@@ -146,5 +161,6 @@ class DeviceStore:
                     for device_id, device in self._devices.items()
                 },
                 "discovered": discovered,
+                "temperature_unit": self.temperature_unit,
             }
         )

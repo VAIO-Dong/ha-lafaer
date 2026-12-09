@@ -6,6 +6,8 @@ import sys
 import types
 from typing import Any
 
+import pytest
+
 homeassistant = sys.modules.setdefault("homeassistant", types.ModuleType("homeassistant"))
 helpers = sys.modules.setdefault(
     "homeassistant.helpers", types.ModuleType("homeassistant.helpers")
@@ -39,6 +41,35 @@ homeassistant.helpers = helpers
 
 from custom_components.lafaer.protocol.models import DiscoveredDevice, StoredDevice  # noqa: E402
 from custom_components.lafaer.storage import DeviceStore  # noqa: E402
+
+
+async def test_temperature_preference_survives_reload_and_discovery_save() -> None:
+    store = DeviceStore(object())
+    await store.async_load()
+    assert store.temperature_unit == "°C"
+    await store.async_set_temperature_unit("°F")
+    await store.async_update_discovery([])
+    reloaded = DeviceStore(object())
+    reloaded._store.data = store._store.data
+    await reloaded.async_load()
+    assert reloaded.temperature_unit == "°F"
+    await reloaded.async_set_temperature_unit("°C")
+    await reloaded.async_load()
+    assert reloaded.temperature_unit == "°C"
+    with pytest.raises(ValueError):
+        await reloaded.async_set_temperature_unit("Kelvin")
+
+
+async def test_temperature_preference_failed_save_keeps_previous_value() -> None:
+    store = DeviceStore(object())
+
+    async def fail(data):
+        raise OSError("storage unavailable")
+
+    store._store.async_save = fail
+    with pytest.raises(OSError):
+        await store.async_set_temperature_unit("°F")
+    assert store.temperature_unit == "°C"
 
 
 async def test_discovery_cache_marks_unseen_devices_offline() -> None:
