@@ -608,7 +608,9 @@ class HaLafaerPanel extends HTMLElement {
       const current=await this._hass.callWS({type:"lafaer/preferences/temperature"});
       const result=await this._hass.callWS({type:"lafaer/preferences/temperature",unit:current.unit==="°F"?"°C":"°F"});
       this._temperatureUnit=result.unit;
+      this._error=null;
       this._updateHomeStatus();
+      this.render();
     }catch{this._error=this.t.temperatureSaveFailed;this.render();}
     finally{this._temperatureSaving=false;const current=this.shadowRoot.querySelector("#temperature-unit");if(current)current.disabled=false;}
   }
