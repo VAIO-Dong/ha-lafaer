@@ -1,11 +1,15 @@
 {
   "domain": "lafaer",
   "name": "Lafaer",
-  "codeowners": [],
+  "categories": ["sensors.motion_presence"],
+  "codeowners": ["@VAIO-Dong"],
   "config_flow": true,
+  "connectivity": ["network"],
   "dependencies": ["http", "panel_custom", "websocket_api", "zeroconf"],
+  "documentation": "https://github.com/VAIO-Dong/ha-lafaer#readme",
   "integration_type": "hub",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/VAIO-Dong/ha-lafaer/issues",
   "loggers": ["custom_components.lafaer"],
   "requirements": ["cryptography>=42.0.0"],
   "version": "0.1.42"

@@ -36,34 +36,50 @@ The integration does not add devices to a Thread network. Your phone or browser
 does not need to be near the sensor; connectivity from Home Assistant is what
 matters.
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Installation
 
-### HACS
+### Marketplace (Home Assistant 2026.11 or later)
+
+1. Open [Lafaer in your Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=VAIO-Dong&repository=ha-lafaer&category=integration), or go to **Settings → Marketplace → Add from link** and enter `https://github.com/VAIO-Dong/ha-lafaer`.
+2. Connect GitHub if prompted, then open **Lafaer** and select **Install**.
+3. Complete the integration setup when it opens, or follow
+   [Set up Lafaer](#set-up-lafaer). Restart Home Assistant if Marketplace asks
+   you to.
+
+If you use HACS, upgrading Home Assistant to 2026.11 or later automatically
+carries over your Lafaer installation and custom repository. Manage subsequent
+updates in Marketplace.
+
+### HACS (Home Assistant 2024.12 through 2026.10)
 
 1. Open HACS and select **Custom repositories** from its menu.
 2. Add `https://github.com/VAIO-Dong/ha-lafaer` with type **Integration**.
 3. Find **Lafaer** and download it.
-4. Restart Home Assistant.
-5. Open **Settings → Devices & services → Add integration**, search for
-   **Lafaer**, and complete setup.
-6. Open **Lafaer** in the sidebar.
-
-If HACS does not offer a download, use the manual installation below.
+4. Restart Home Assistant and follow [Set up Lafaer](#set-up-lafaer).
 
 ### Manual installation
 
-1. Download this repository.
+1. Download the source code from the
+   [latest release](https://github.com/VAIO-Dong/ha-lafaer/releases/latest).
 2. Copy `custom_components/lafaer` into your Home Assistant configuration
    directory. The resulting path should be
    `/config/custom_components/lafaer/manifest.json`.
-3. Restart Home Assistant.
-4. Add **Lafaer** under **Settings → Devices & services**, then open it in the
-   sidebar.
+3. Restart Home Assistant and follow [Set up Lafaer](#set-up-lafaer).
 
-To update, download through HACS or replace the integration files, restart Home
-Assistant, and refresh the browser.
+To update, use Marketplace or HACS, or replace the files if you installed
+manually. Then restart Home Assistant and refresh your browser.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Getting started
+
+### Set up Lafaer
+
+To set up Lafaer after installation, open **Settings → Devices & services →
+Add integration**, search for **Lafaer**, and complete setup. Open **Lafaer** in
+the sidebar.
 
 ### Add a sensor
 

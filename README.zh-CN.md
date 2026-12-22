@@ -25,29 +25,40 @@
 
 本插件不负责将设备加入 Thread 网络。访问页面的手机或电脑不需要靠近传感器，关键是 Home Assistant 能够访问设备。
 
+<!-- ha-marketplace:exclude-start -->
+
 ## 安装
 
-### 通过 HACS 安装
+### 通过 Marketplace 安装（Home Assistant 2026.11 及以上）
+
+1. [在 Home Assistant Marketplace 中打开 Lafaer](https://my.home-assistant.io/redirect/marketplace_repository/?owner=VAIO-Dong&repository=ha-lafaer&category=integration)，或进入 **设置 → Marketplace → 从链接添加（Add from link）**，输入 `https://github.com/VAIO-Dong/ha-lafaer`。
+2. 如有提示，连接 GitHub。打开 **Lafaer** 并选择 **安装**。
+3. 在弹出的页面完成集成配置，也可以按[配置 Lafaer](#配置-lafaer)操作。如果 Marketplace 提示需要重启，请先重启 Home Assistant。
+
+如果你已通过 HACS 安装 Lafaer，将 Home Assistant 升级到 2026.11 或以上版本时，已有安装和自定义仓库会自动迁移。之后在 Marketplace 中管理更新。
+
+### 通过 HACS 安装（Home Assistant 2024.12 至 2026.10）
 
 1. 打开 HACS，在菜单中选择 **自定义存储库（Custom repositories）**。
 2. 添加 `https://github.com/VAIO-Dong/ha-lafaer`，类型选择 **集成（Integration）**。
 3. 找到 **Lafaer** 并下载。
-4. 重启 Home Assistant。
-5. 打开 **设置 → 设备与服务 → 添加集成**，搜索 **Lafaer** 并完成添加。
-6. 从侧边栏打开 **Lafaer**。
-
-如果 HACS 暂未提供下载，请使用下方的手动安装方式。
+4. 重启 Home Assistant，再按[配置 Lafaer](#配置-lafaer)操作。
 
 ### 手动安装
 
-1. 下载本仓库。
+1. 从[最新发行版](https://github.com/VAIO-Dong/ha-lafaer/releases/latest)下载项目源码。
 2. 将 `custom_components/lafaer` 复制到 Home Assistant 配置目录，确保存在 `/config/custom_components/lafaer/manifest.json`。
-3. 重启 Home Assistant。
-4. 在 **设置 → 设备与服务** 中添加 **Lafaer**，然后从侧边栏打开。
+3. 重启 Home Assistant，再按[配置 Lafaer](#配置-lafaer)操作。
 
-更新时，通过 HACS 下载新版本或替换集成文件，随后重启 Home Assistant 并刷新浏览器页面。
+更新时，通过 Marketplace 或 HACS 安装新版本。手动安装的用户可以替换集成文件。更新后重启 Home Assistant 并刷新浏览器页面。
+
+<!-- ha-marketplace:exclude-end -->
 
 ## 开始使用
+
+### 配置 Lafaer
+
+安装后，打开 **设置 → 设备与服务 → 添加集成**，搜索 **Lafaer** 并完成添加，再从侧边栏打开 **Lafaer**。
 
 ### 添加传感器
 
