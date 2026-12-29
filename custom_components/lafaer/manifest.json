@@ -11,6 +11,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/VAIO-Dong/ha-lafaer/issues",
   "loggers": ["custom_components.lafaer"],
-  "requirements": ["cryptography>=42.0.0"],
   "version": "0.1.42"
 }
